@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "themes": [
+    {
+      "id": "cyber",
+      "name": "サイバーセキュリティ",
+      "stocks": [
+        {
+          "code": "4704",
+          "name": "トレンドマイクロ",
+          "on": true
+        },
+        {
+          "code": "3857",
+          "name": "ラック",
+          "on": true
+        },
+        {
+          "code": "3040",
+          "name": "ソリトンシステムズ",
+          "on": true
+        },
+        {
+          "code": "5133",
+          "name": "テリロジーHD",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "core30",
+      "name": "TOPIXコア30",
+      "stocks": [
+        {
+          "code": "7203",
+          "name": "トヨタ自動車",
+          "on": true
+        },
+        {
+          "code": "9984",
+          "name": "ソフトバンクグループ",
+          "on": true
+        },
+        {
+          "code": "8306",
+          "name": "三菱UFJ FG",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "physical-ai",
+      "name": "フィジカルAI",
+      "stocks": [
+        {
+          "code": "9984",
+          "name": "ソフトバンクグループ",
+          "on": true
+        },
+        {
+          "code": "6506",
+          "name": "安川電機",
+          "on": true
+        },
+        {
+          "code": "6324",
+          "name": "ハーモニック・ドライブ・システムズ",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "quantum",
+      "name": "量子コンピューター",
+      "stocks": [
+        {
+          "code": "6864",
+          "name": "エヌエフHD",
+          "on": true
+        },
+        {
+          "code": "3687",
+          "name": "フィックスターズ",
+          "on": true
+        },
+        {
+          "code": "9432",
+          "name": "NTT",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "semiconductor",
+      "name": "半導体",
+      "stocks": [
+        {
+          "code": "285A",
+          "name": "キオクシアHD",
+          "on": true
+        },
+        {
+          "code": "6758",
+          "name": "ソニーグループ",
+          "on": true
+        },
+        {
+          "code": "6723",
+          "name": "ルネサスエレクトロニクス",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "defense",
+      "name": "防衛",
+      "stocks": [
+        {
+          "code": "7011",
+          "name": "三菱重工業",
+          "on": true
+        },
+        {
+          "code": "7721",
+          "name": "東京計器",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "pqc",
+      "name": "耐量子計算機暗号",
+      "stocks": [
+        {
+          "code": "6701",
+          "name": "NEC",
+          "on": true
+        },
+        {
+          "code": "3858",
+          "name": "ユビキタスAI",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "rare-earth",
+      "name": "レアアース",
+      "stocks": [
+        {
+          "code": "6269",
+          "name": "三井海洋開発",
+          "on": true
+        },
+        {
+          "code": "6330",
+          "name": "東洋エンジニアリング",
+          "on": true
+        },
+        {
+          "code": "2768",
+          "name": "双日",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "name": "人工知能",
+      "stocks": [
+        {
+          "code": "9984",
+          "name": "ソフトバンクグループ",
+          "on": true
+        },
+        {
+          "code": "3993",
+          "name": "PKSHA Technology",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "bank",
+      "name": "銀行",
+      "stocks": [
+        {
+          "code": "8306",
+          "name": "三菱UFJ FG",
+          "on": true
+        },
+        {
+          "code": "8411",
+          "name": "みずほFG",
+          "on": true
+        },
+        {
+          "code": "8316",
+          "name": "三井住友FG",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "jpx400",
+      "name": "JPX日経400",
+      "stocks": [
+        {
+          "code": "9984",
+          "name": "ソフトバンクグループ",
+          "on": true
+        },
+        {
+          "code": "4062",
+          "name": "イビデン",
+          "on": true
+        },
+        {
+          "code": "6857",
+          "name": "アドバンテスト",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "biotech",
+      "name": "バイオテクノロジー関連",
+      "stocks": [
+        {
+          "code": "6752",
+          "name": "パナソニックHD",
+          "on": true
+        },
+        {
+          "code": "4901",
+          "name": "富士フイルムHD",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "fusion",
+      "name": "核融合発電",
+      "stocks": [
+        {
+          "code": "7011",
+          "name": "三菱重工業",
+          "on": true
+        },
+        {
+          "code": "7711",
+          "name": "助川電気工業",
+          "on": true
+        },
+        {
+          "code": "5803",
+          "name": "フジクラ",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "regional-bank",
+      "name": "地方銀行",
+      "stocks": [
+        {
+          "code": "7186",
+          "name": "横浜フィナンシャルグループ",
+          "on": true
+        },
+        {
+          "code": "8331",
+          "name": "千葉銀行",
+          "on": true
+        },
+        {
+          "code": "5831",
+          "name": "しずおかFG",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "defensive",
+      "name": "ディフェンシブ",
+      "stocks": [
+        {
+          "code": "9503",
+          "name": "関西電力",
+          "on": true
+        },
+        {
+          "code": "9432",
+          "name": "NTT",
+          "on": true
+        },
+        {
+          "code": "9020",
+          "name": "JR東日本",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "datacenter",
+      "name": "データセンター",
+      "stocks": [
+        {
+          "code": "9432",
+          "name": "NTT",
+          "on": true
+        },
+        {
+          "code": "5803",
+          "name": "フジクラ",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "restaurant",
+      "name": "外食",
+      "stocks": [
+        {
+          "code": "7550",
+          "name": "ゼンショーHD",
+          "on": true
+        },
+        {
+          "code": "2702",
+          "name": "日本マクドナルドHD",
+          "on": true
+        },
+        {
+          "code": "3197",
+          "name": "すかいらーくHD",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "realestate",
+      "name": "不動産関連",
+      "stocks": [
+        {
+          "code": "8802",
+          "name": "三菱地所",
+          "on": true
+        },
+        {
+          "code": "8801",
+          "name": "三井不動産",
+          "on": true
+        },
+        {
+          "code": "3003",
+          "name": "ヒューリック",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "software",
+      "name": "ソフト・システム開発",
+      "stocks": [
+        {
+          "code": "6702",
+          "name": "富士通",
+          "on": true
+        },
+        {
+          "code": "6701",
+          "name": "NEC",
+          "on": true
+        },
+        {
+          "code": "6501",
+          "name": "日立製作所",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "name": "食品",
+      "stocks": [
+        {
+          "code": "2802",
+          "name": "味の素",
+          "on": true
+        },
+        {
+          "code": "2502",
+          "name": "アサヒグループHD",
+          "on": true
+        },
+        {
+          "code": "2801",
+          "name": "キッコーマン",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "semi-equipment",
+      "name": "半導体製造装置",
+      "stocks": [
+        {
+          "code": "8035",
+          "name": "東京エレクトロン",
+          "on": true
+        },
+        {
+          "code": "6857",
+          "name": "アドバンテスト",
+          "on": true
+        },
+        {
+          "code": "7735",
+          "name": "SCREEN HD",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "yomiuri333",
+      "name": "読売333",
+      "stocks": [
+        {
+          "code": "285A",
+          "name": "キオクシアHD",
+          "on": true
+        },
+        {
+          "code": "9984",
+          "name": "ソフトバンクグループ",
+          "on": true
+        },
+        {
+          "code": "4062",
+          "name": "イビデン",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "infosec",
+      "name": "情報セキュリティ",
+      "stocks": [
+        {
+          "code": "4704",
+          "name": "トレンドマイクロ",
+          "on": true
+        },
+        {
+          "code": "2326",
+          "name": "デジタルアーツ",
+          "on": true
+        },
+        {
+          "code": "3788",
+          "name": "GMOグローバルサインHD",
+          "on": true
+        },
+        {
+          "code": "4288",
+          "name": "アズジェント",
+          "on": true
+        }
+      ]
+    },
+    {
+      "id": "battery",
+      "name": "蓄電池",
+      "stocks": [
+        {
+          "code": "5801",
+          "name": "古河電気工業",
+          "on": true
+        },
+        {
+          "code": "7011",
+          "name": "三菱重工業",
+          "on": true
+        },
+        {
+          "code": "6752",
+          "name": "パナソニックHD",
+          "on": true
+        }
+      ]
+    }
+  ]
+}

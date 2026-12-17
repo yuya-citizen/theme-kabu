@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>テーマ株ボード</title>
+<meta name="claude:search" content="自分で決めたテーマごとに銘柄を選んで等ウェイト指数を作り、1週間から1年までのローソク足と騰落率でテーマの強さを比較する株アプリ。テーマ詳細で構成銘柄を取捨選択し、3社程度に絞って割安度と成長性を並べて比べられる。白地に朱色のアクセント、ヒートマップ表とローソク足カードの一覧。セクターローテーション、テーマ株指数ツール。">
+<meta name="theme-color" content="#ff4a1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="テーマ株">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141211,#f4efec);--mut:light-dark(#6b6460,#a59b96);--line:light-dark(#ebe5e1,#2b2320);--card:light-dark(#f7f3f1,#1c1513);--acc:light-dark(#ff4a1c,#ff6a40);--up:light-dark(#e3360b,#ff6136);--dn:light-dark(#1d5bd0,#6b97ff);--sans:"Instrument Sans","Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif;--num:"Sofia Sans Condensed","Instrument Sans",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-updown=us]{--up:light-dark(#0b8a4b,#2fc47a);--dn:light-dark(#d92d3a,#ff5c66)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.n{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20}
+header b{font:800 22px/1 var(--num);letter-spacing:.01em}
+header b i{font-style:normal;color:var(--acc)}
+header small{margin-left:auto;color:var(--mut);font-size:13px;text-align:right}
+main{max-width:1240px;margin:0 auto;padding:18px 18px calc(150px + env(safe-area-inset-bottom))}
+#banner{display:none;background:var(--acc);color:#fff;padding:8px 18px;font-size:14px}
+</style>
+<div id="banner"></div>
+<header><b>テーマ株<i>ボード</i></b><small id="upd">読み込み中…</small></header>
+<main id="view"><p class="mut" id="loading">データを読み込んでいます…</p></main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:30}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;font-size:12px;color:var(--mut);text-decoration:none;min-height:52px;justify-content:center}
+nav a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+nav a.on{color:var(--acc);font-weight:600}
+#savebar{position:fixed;left:0;right:0;bottom:calc(53px + env(safe-area-inset-bottom));display:none;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;background:var(--ink);color:var(--bg);z-index:29;font-size:14px}
+#savebar.show{display:flex}
+#savebar button{border:0;border-radius:8px;padding:9px 16px;min-height:40px;font-weight:600}
+#savebar .p{background:var(--acc);color:#fff}#savebar .s{background:transparent;color:var(--bg);border:1px solid currentColor}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+#toast.show{opacity:1}
+</style>
+<div id="savebar"><span id="savemsg">テーマの変更が保存されていません</span><button class="s" data-a="revert">元に戻す</button><button class="p" data-a="save">保存する</button></div>
+<div id="toast" role="status"></div>
+<nav>
+<a href="#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg>テーマ比較</a>
+<a href="#compare" data-nav="compare"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>銘柄比較</a>
+<a href="#edit" data-nav="edit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>テーマ編集</a>
+<a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2m10-10 2-2"/></svg>設定</a>
+</nav>
+
+<style>
+h1{font:800 clamp(30px,5vw,48px)/1.05 var(--num);margin:6px 0 6px;letter-spacing:.005em}
+h1 .up,h1 .dn{white-space:nowrap}
+h2{font-size:19px;margin:34px 0 12px;font-weight:700}
+.lede{color:var(--mut);margin:0 0 18px;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.chips{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:10px;flex-wrap:wrap}
+.chips button{border:0;background:transparent;padding:8px 13px;border-radius:7px;min-height:38px;font-weight:600;font-size:14px;color:var(--mut)}
+.chips button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.tog{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:40px;cursor:pointer}
+.tog input{accent-color:var(--acc);width:17px;height:17px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 15px;min-height:42px;font-weight:600;font-size:14px}
+.btn{color:var(--ink)}a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.d{color:var(--up);border-color:currentColor}
+.btn:disabled{opacity:.45;cursor:default}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+th.sel,td.sel{box-shadow:inset 0 0 0 2px var(--acc)}
+th[data-a]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.heat td{font:600 16px var(--num);font-variant-numeric:tabular-nums}
+.heat td:first-child{font:600 15px var(--sans)}
+.heat a,.lnk{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+.heat tr.bench td{color:var(--mut);font-weight:500}
+.dots{letter-spacing:2px;color:var(--acc);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.card{background:var(--card);border-radius:12px;padding:12px 12px 6px;text-decoration:none;color:inherit;display:block;border:1px solid transparent}
+.card:hover{border-color:var(--line)}
+.card .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card .t b{font-size:16px}.card .t span{font:800 26px var(--num)}
+.card .m{font-size:13px;color:var(--mut)}
+.mini{height:130px;margin-top:4px}
+.big{height:min(56vh,440px);margin:4px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:6px 0}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.empty{background:var(--card);border-radius:12px;padding:22px;line-height:1.7}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:6px 0 14px}
+.stats div{font-size:13px;color:var(--mut)}.stats b{display:block;font:800 24px var(--num);color:var(--ink)}
+.cons td{vertical-align:middle}
+.cons td.nm{white-space:normal;min-width:140px;text-align:left}
+.cons td.nm small{display:block;color:var(--mut);font-size:12px}
+.cons tr.off td{opacity:.45}.cons tr.off td:first-child,.cons tr.off td:last-child{opacity:1}
+.cons input{width:20px;height:20px;accent-color:var(--acc)}
+.cons td.ck{width:44px;text-align:center}
+.cons td.rt{font:600 15px var(--num)}
+.mk{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:5px;border:1px solid currentColor;line-height:16px}
+.mk.P{color:var(--acc)}.mk.S{color:var(--mut)}
+.fund td{font:600 16px var(--num)}.fund td:first-child{font:500 14px var(--sans);color:var(--mut);white-space:normal}
+.fund td.best{color:var(--acc)}
+.fund td.best::after{content:" ◎";font-size:11px}
+.cchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.cchips span{display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:20px;padding:4px 4px 4px 12px;font-size:14px;font-weight:600}
+.cchips span i{width:10px;height:10px;border-radius:50%}
+.cchips button{border:0;background:transparent;width:32px;height:32px;border-radius:50%;font-size:16px;color:var(--mut)}
+select,input[type=text],input[type=password],input[type=search],textarea{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 11px;font-size:16px;min-height:44px}
+textarea{width:100%;min-height:120px;font:13px/1.5 ui-monospace,monospace}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .g{flex:1}
+.row small{color:var(--mut);display:block;font-size:12px}
+.ib{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-width:40px;height:40px;font-size:15px}
+.form{display:grid;gap:12px;max-width:560px}
+.form label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);line-height:1.7}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:10px 32px;align-items:start}
+.back{display:inline-block;color:var(--mut);text-decoration:none;font-size:14px;padding:6px 0}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+{
+/* ============================== 基本 ============================== */
+const PERIODS=[{k:'1W',l:'1週間',d:7},{k:'1M',l:'1ヶ月',m:1},{k:'3M',l:'3ヶ月',m:3},{k:'6M',l:'6ヶ月',m:6},{k:'1Y',l:'1年',m:12}];
+const PK=Object.fromEntries(PERIODS.map(p=>[p.k,p]));
+const BENCH='1306';
+const PALETTE=['#ff4a1c','#1d5bd0','#0b8a4b','#9b3fd1','#d4a10a','#0d8fa6','#c2185b','#6d4c41','#5c6bc0','#7cb342','#ef6c00','#455a64'];
+const LS={get(k,d){try{const v=localStorage.getItem('tk_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tk_'+k,JSON.stringify(v))}catch(e){}}};
+const S={uni:new Map(),themes:{themes:[]},saved:'',prices:new Map(),fund:{},meta:{},ready:false,
+  period:LS.get('period','1M'),rel:LS.get('rel',false),sort:LS.get('sort','ret'),cmp:LS.get('cmp',[]),cmpTab:LS.get('cmpTab','val'),
+  interval:'auto',ma:LS.get('ma',true),tov:LS.get('tov',true),consSort:null,dirty:false,q:'',qMk:{P:true,S:true},qSec:''};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(v,d=1)=>v==null||!isFinite(v)?'—':(v>0?'+':'')+(v*100).toFixed(d)+'%';
+const cls=v=>v==null?'mut':v>0?'up':v<0?'dn':'';
+const toast=(m,ms=3200)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fd=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+const stockName=c=>S.uni.get(c)?.name||S.themes.themes.flatMap(t=>t.stocks).find(s=>s.code===c)?.name||c;
+
+/* ============================== 計算 ============================== */
+function periodStart(last,p){
+  const dt=pd(last);
+  if(p.d){dt.setDate(dt.getDate()-p.d);return fd(dt)}
+  const day=dt.getDate();dt.setDate(1);dt.setMonth(dt.getMonth()-p.m);
+  const dim=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();dt.setDate(Math.min(day,dim));return fd(dt);
+}
+// 期間の起点 = 開始日以前で最後の営業日（その日の終値が基準）
+function baseIdx(bars,p){
+  if(!bars.length)return -1;
+  const st=periodStart(bars[bars.length-1].time,p);
+  let lo=0,hi=bars.length-1,ans=-1;
+  while(lo<=hi){const mid=(lo+hi)>>1;if(bars[mid].time<=st){ans=mid;lo=mid+1}else hi=mid-1}
+  return ans;
+}
+function ret(bars,p){const i=baseIdx(bars,p);if(i<0||!bars.length)return null;return bars[bars.length-1].close/bars[i].close-1}
+const barCache=new Map();
+function stockBars(code){
+  if(barCache.has(code))return barCache.get(code);
+  const s=S.prices.get(code);if(!s)return[];
+  const b=s.d.map((t,i)=>({time:t,open:s.o[i],high:s.h[i],low:s.l[i],close:s.c[i]}));
+  barCache.set(code,b);return b;
+}
+// 等ウェイト・毎日リバランスの指数（前日終値比の単純平均を積み上げる。始値・高値・安値も同じ方法）
+function buildIndex(codes){
+  const key=codes.join(',');if(barCache.has('I:'+key))return barCache.get('I:'+key);
+  const ser=codes.map(c=>S.prices.get(c)).filter(Boolean);
+  const out=[];
+  if(ser.length){
+    const dates=[...new Set(ser.flatMap(s=>s.d))].sort();
+    const pos=ser.map(()=>0),prev=ser.map(()=>null);let lvl=100;
+    for(const t of dates){
+      let so=0,sh=0,sl=0,sc=0,n=0;
+      ser.forEach((s,j)=>{
+        if(s.d[pos[j]]!==t)return;
+        const k=pos[j]++,pc=prev[j];
+        if(pc){so+=s.o[k]/pc;sh+=s.h[k]/pc;sl+=s.l[k]/pc;sc+=s.c[k]/pc;n++}
+        prev[j]=s.c[k];
+      });
+      if(n){out.push({time:t,open:lvl*so/n,high:lvl*sh/n,low:lvl*sl/n,close:lvl*sc/n});lvl=lvl*sc/n}
+    }
+  }
+  barCache.set('I:'+key,out);return out;
+}
+const onCodes=t=>t.stocks.filter(s=>s.on!==false&&S.prices.has(s.code)).map(s=>s.code);
+const themeBars=t=>buildIndex(onCodes(t));
+const benchBars=()=>stockBars(BENCH);
+function toWeekly(arr){
+  const out=[];let cur=null,key=null;
+  for(const b of arr){
+    const dt=pd(b.time);dt.setDate(dt.getDate()-((dt.getDay()+6)%7));const k=fd(dt);
+    if(k!==key){if(cur)out.push(cur);key=k;cur={time:b.time,open:b.open,high:b.high,low:b.low,close:b.close}}
+    else{cur.high=Math.max(cur.high,b.high);cur.low=Math.min(cur.low,b.low);cur.close=b.close}
+  }
+  if(cur)out.push(cur);return out;
+}
+const autoIv=k=>(k==='6M'||k==='1Y')?'w':'d';
+// 期間のローソク足（起点の終値=100に換算）
+function periodBars(bars,p,iv){
+  let i=baseIdx(bars,p);let base;
+  if(i<0){i=-1;base=bars[0]?.open}else base=bars[i].close;
+  const f=100/base;
+  let sl=bars.slice(i+1).map(b=>({time:b.time,open:b.open*f,high:b.high*f,low:b.low*f,close:b.close*f}));
+  if(iv==='w')sl=toWeekly(sl);
+  return sl;
+}
+function rebasedLine(bars,p,iv){
+  const i=baseIdx(bars,p);if(!bars.length)return[];
+  const b0=i<0?bars[0]:bars[i];const f=100/b0.close;
+  let sl=bars.slice(Math.max(i,0)).map(b=>({time:b.time,open:b.open*f,high:b.high*f,low:b.low*f,close:b.close*f}));
+  if(iv==='w')sl=[sl[0],...toWeekly(sl.slice(1))];
+  return sl.map(b=>({time:b.time,value:b.close}));
+}
+function sma(arr,n){const out=[];let s=0;arr.forEach((b,i)=>{s+=b.close;if(i>=n)s-=arr[i-n].close;if(i>=n-1)out.push({time:b.time,value:s/n})});return out}
+function themeStats(t){
+  const bars=themeBars(t),bb=benchBars();const r={},rel={};
+  for(const p of PERIODS){r[p.k]=ret(bars,p);const br=ret(bb,p);rel[p.k]=r[p.k]==null||br==null?null:r[p.k]-br}
+  return{bars,r,rel,beat:PERIODS.filter(p=>rel[p.k]>0).length,n:onCodes(t).length};
+}
+
+/* ============================== チャート ============================== */
+let charts=[];
+const clearCharts=()=>{charts.forEach(c=>{try{c.remove()}catch(e){}});charts=[]};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+function mkChart(el,mini){
+  const LC=window.LightweightCharts;if(!LC||!el)return null;
+  const c=LC.createChart(el,{autoSize:true,
+    layout:{attributionLogo:!mini,background:{type:'solid',color:'rgba(0,0,0,0)'},textColor:col('--mut'),fontFamily:'Instrument Sans, Noto Sans JP, sans-serif',fontSize:12},
+    grid:{vertLines:{visible:false},horzLines:{color:mini?'rgba(0,0,0,0)':col('--line')}},
+    rightPriceScale:{visible:!mini,borderVisible:false,scaleMargins:{top:.08,bottom:.06}},
+    timeScale:{visible:!mini,borderVisible:false,fixLeftEdge:true,fixRightEdge:true},
+    localization:{locale:'ja-JP',dateFormat:'yyyy/MM/dd',priceFormatter:v=>v.toFixed(1)},
+    crosshair:mini?{vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}}:{},
+    handleScroll:!mini,handleScale:!mini});
+  charts.push(c);return c;
+}
+function candle(c,data){
+  const up=col('--up'),dn=col('--dn');
+  const s=c.addCandlestickSeries({upColor:up,downColor:dn,borderUpColor:up,borderDownColor:dn,wickUpColor:up,wickDownColor:dn,priceLineVisible:false,lastValueVisible:false});
+  s.setData(data);s.createPriceLine({price:100,color:col('--mut'),lineWidth:1,lineStyle:2,axisLabelVisible:false});return s;
+}
+
+/* ============================== 保存（GitHub同期） ============================== */
+const GH=()=>{const g=LS.get('gh',null);return g&&g.owner&&g.repo&&g.token?g:null};
+function ghDefaults(){
+  const g=LS.get('gh',{})||{};
+  if(!g.owner&&/\.github\.io$/.test(location.hostname)){g.owner=location.hostname.split('.')[0];g.repo=location.pathname.split('/').filter(Boolean)[0]||''}
+  return{owner:g.owner||'',repo:g.repo||'',branch:g.branch||'main',token:g.token||''};
+}
+async function ghFetch(path,opt={}){
+  const g=GH();
+  const r=await fetch(`https://api.github.com/repos/${g.owner}/${g.repo}${path}`,{...opt,headers:{Accept:'application/vnd.github+json',Authorization:`Bearer ${g.token}`,'X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
+  if(!r.ok&&r.status!==204){let m='';try{m=(await r.json()).message}catch(e){}throw new Error(`GitHub ${r.status} ${m}`)}
+  return r;
+}
+async function loadThemes(){
+  if(GH()){
+    try{
+      const g=GH();
+      const r=await ghFetch(`/contents/config/themes.json?ref=${encodeURIComponent(g.branch||'main')}`,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+      const j=JSON.parse(await r.text());LS.set('themes',j);return j;
+    }catch(e){toast('GitHubからテーマを読めませんでした。端末内のコピーを使います')}
+  }
+  const local=LS.get('themes',null);if(local)return local;
+  try{const r=await fetch('config/themes.json',{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}
+  return{version:1,themes:[]};
+}
+const b64=s=>{const b=new TextEncoder().encode(s);let x='';b.forEach(c=>x+=String.fromCharCode(c));return btoa(x)};
+async function saveThemes(){
+  S.themes.themes.forEach(t=>t.stocks.forEach(s=>{if(!s.name&&S.uni.get(s.code))s.name=S.uni.get(s.code).name}));
+  const text=JSON.stringify(S.themes,null,2)+'\n';
+  LS.set('themes',S.themes);
+  const g=GH();
+  if(g){
+    const path=`/contents/config/themes.json`;
+    const put=async()=>{
+      let sha;try{const r=await ghFetch(`${path}?ref=${encodeURIComponent(g.branch||'main')}`,{cache:'no-store'});sha=(await r.json()).sha}catch(e){}
+      await ghFetch(path,{method:'PUT',body:JSON.stringify({message:'テーマを更新（アプリから）',content:b64(text),branch:g.branch||'main',...(sha?{sha}:{})})});
+    };
+    try{await put()}catch(e){try{await put()}catch(e2){toast('GitHubへの保存に失敗: '+e2.message+'（端末内には保存済み）',6000);S.saved=JSON.stringify(S.themes);S.dirty=false;syncSave();return}}
+    const missing=S.themes.themes.flatMap(t=>t.stocks).filter(s=>!S.prices.has(s.code)).length;
+    toast(missing?`保存しました。新しい銘柄（${missing}件）の株価は2〜3分後に反映されます`:'保存しました（全端末に同期）',5000);
+  }else toast('この端末に保存しました（GitHub未設定のため他の端末とは同期されません）',5000);
+  S.saved=JSON.stringify(S.themes);S.dirty=false;syncSave();
+}
+function markDirty(){S.dirty=JSON.stringify(S.themes)!==S.saved;barCache.forEach((v,k)=>{if(k.startsWith('I:'))barCache.delete(k)});syncSave()}
+function syncSave(){$('#savebar').classList.toggle('show',S.dirty)}
+
+/* ============================== 読み込み ============================== */
+async function getJSON(u){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
+async function loadPrices(codes){
+  const need=codes.filter(c=>!S.prices.has(c));let done=0;
+  await Promise.all(need.map(async c=>{
+    try{S.prices.set(c,await getJSON(`data/prices/${c}.json`))}catch(e){}
+    done++;if(!S.ready)$('#loading')&&($('#loading').textContent=`株価を読み込み中… ${done}/${need.length}`);
+  }));
+}
+async function boot(){
+  try{S.meta=await getJSON('data/meta.json')}catch(e){S.meta=null}
+  const [uni,fund,th]=await Promise.all([getJSON('data/universe.json').catch(()=>[]),getJSON('data/fundamentals.json').catch(()=>({})),loadThemes()]);
+  uni.forEach(([c,n,m,s])=>S.uni.set(c,{code:c,name:n,mk:m,sec:s}));
+  S.fund=fund;S.themes=th;S.saved=JSON.stringify(th);
+  const codes=[...new Set([BENCH,...th.themes.flatMap(t=>t.stocks.map(s=>s.code))])];
+  await loadPrices(codes);
+  S.ready=true;
+  $('#upd').textContent=S.meta?`株価 ${S.meta.updated} 更新`:'データ未取得';
+  if(S.meta?.demo){$('#banner').style.display='block';$('#banner').textContent='デモ表示：株価と財務は架空のサンプル値です。GitHubで動かすと実データに切り替わります。'}
+  render();
+}
+
+/* ============================== 画面：テーマ比較 ============================== */
+const chipsHTML=(cur,act)=>`<div class="chips" role="group" aria-label="期間">${PERIODS.map(p=>`<button data-a="${act}" data-v="${p.k}" class="${p.k===cur?'on':''}">${p.l}</button>`).join('')}</div>`;
+function noData(){
+  return`<div class="empty"><b>まだ株価データがありません。</b><br>GitHubのリポジトリで「Actions」→「データ更新と公開」→「Run workflow」を実行すると、5分ほどで株価が入ります。テーマの編集は先に始められます。</div>`;
+}
+function viewHome(){
+  const P=PK[S.period];
+  if(!S.prices.size)return noData();
+  let rows=S.themes.themes.map((t,i)=>({t,i,...themeStats(t)}));
+  const val=x=>S.rel?x.rel[P.k]:x.r[P.k];
+  if(S.sort==='ret')rows.sort((a,b)=>(val(b)??-9)-(val(a)??-9));
+  const bb=benchBars(),bR=Object.fromEntries(PERIODS.map(p=>[p.k,ret(bb,p)]));
+  const top=rows.find(r=>val(r)!=null);
+  const head=top?`いま強いのは <span>${esc(top.t.name)}</span> <span class="${cls(val(top))}">${pct(val(top))}</span>`:'テーマを作って比較しましょう';
+  const maxAbs={};PERIODS.forEach(p=>{maxAbs[p.k]=Math.max(.02,...rows.map(r=>Math.abs((S.rel?r.rel:r.r)[p.k]||0)))});
+  const cell=(v,k)=>{if(v==null)return`<td class="mut">—</td>`;const a=Math.round(Math.min(Math.abs(v)/maxAbs[k],1)*38);
+    return`<td class="${k===P.k?'sel ':''}${cls(v)}" style="background:color-mix(in srgb,var(${v>0?'--up':'--dn'}) ${a}%,transparent)">${pct(v)}</td>`};
+  return`
+  <h1>${head}</h1>
+  <p class="lede">${P.l}の${S.rel?'TOPIX(1306)に対する超過リターン':'騰落率'}で並べています。テーマ指数は採用銘柄の等ウェイト（毎日リバランス）です。</p>
+  <div class="bar">${chipsHTML(S.period,'period')}
+    <label class="tog"><input type="checkbox" data-a="rel" ${S.rel?'checked':''}>TOPIX比</label>
+    <label class="tog"><input type="checkbox" data-a="sort" ${S.sort==='ret'?'checked':''}>強い順</label></div>
+  <div class="scroll"><table class="heat"><thead><tr><th>テーマ</th>${PERIODS.map(p=>`<th data-a="period" data-v="${p.k}" class="${p.k===P.k?'sel':''}">${p.l}</th>`).join('')}<th title="5期間のうちTOPIXを上回った数">TOPIX超え</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><a href="#theme-${esc(r.t.id)}">${esc(r.t.name)}</a> <small class="mut">${r.n}</small></td>${PERIODS.map(p=>cell((S.rel?r.rel:r.r)[p.k],p.k)).join('')}<td><span class="dots" aria-label="${r.beat}/5">${'●'.repeat(r.beat)}<span class="mut">${'○'.repeat(5-r.beat)}</span></span></td></tr>`).join('')}
+  <tr class="bench"><td>TOPIX (1306)</td>${PERIODS.map(p=>`<td class="${p.k===P.k?'sel':''}">${S.rel?'±0.0%':pct(bR[p.k])}</td>`).join('')}<td></td></tr>
+  </tbody></table></div>
+
+  <h2>${P.l}のローソク足（${autoIv(P.k)==='w'?'週足':'日足'}・起点=100）</h2>
+  <div class="grid">${rows.map((r,i)=>`<a class="card" href="#theme-${esc(r.t.id)}"><div class="t"><b>${esc(r.t.name)}</b><span class="${cls(r.r[P.k])}">${pct(r.r[P.k])}</span></div>
+    <div class="m">TOPIX比 <span class="${cls(r.rel[P.k])}">${pct(r.rel[P.k])}</span> · ${r.n}銘柄</div><div class="mini" id="mini${i}"></div></a>`).join('')}</div>
+
+  <h2>重ねて比較（${P.l}・起点=100）</h2>
+  <div class="legend" id="lg"></div><div class="big" id="ov"></div>`;
+}
+function afterHome(){
+  const P=PK[S.period];const iv=autoIv(P.k);
+  let rows=S.themes.themes.map(t=>({t,...themeStats(t)}));
+  const val=x=>S.rel?x.rel[P.k]:x.r[P.k];
+  if(S.sort==='ret')rows.sort((a,b)=>(val(b)??-9)-(val(a)??-9));
+  rows.forEach((r,i)=>{const c=mkChart($('#mini'+i),true);if(c){candle(c,periodBars(r.bars,P,iv));c.timeScale().fitContent()}});
+  const c=mkChart($('#ov'),false);if(!c)return;
+  const lg=[];
+  rows.forEach((r,i)=>{const color=PALETTE[i%PALETTE.length];const s=c.addLineSeries({color,lineWidth:2,priceLineVisible:false,lastValueVisible:false});s.setData(rebasedLine(r.bars,P,'d'));lg.push(`<span><i style="background:${color}"></i>${esc(r.t.name)} <b class="${cls(r.r[P.k])}">${pct(r.r[P.k])}</b></span>`)});
+  const bs=c.addLineSeries({color:col('--mut'),lineWidth:2,lineStyle:2,priceLineVisible:false,lastValueVisible:false});bs.setData(rebasedLine(benchBars(),P,'d'));
+  lg.push(`<span><i style="background:${col('--mut')}"></i>TOPIX <b>${pct(ret(benchBars(),P))}</b></span>`);
+  $('#lg').innerHTML=lg.join('');c.timeScale().fitContent();
+}
+
+/* ============================== 画面：テーマ詳細 ============================== */
+function consRows(t){
+  return t.stocks.map(s=>{const b=stockBars(s.code);const r={};PERIODS.forEach(p=>r[p.k]=b.length?ret(b,p):null);return{s,r,has:b.length>0}});
+}
+function viewTheme(id){
+  const t=S.themes.themes.find(x=>x.id===id);if(!t)return`<p>テーマが見つかりません。<a href="#home">戻る</a></p>`;
+  const st=themeStats(t),P=PK[S.period];
+  const iv=S.interval==='auto'?autoIv(P.k):S.interval;
+  let rows=consRows(t);
+  const sk=S.consSort||P.k;rows.sort((a,b)=>(b.r[sk]??-9)-(a.r[sk]??-9));
+  return`<a class="back" href="#home">← テーマ比較</a>
+  <h1>${esc(t.name)} <span class="${cls(st.r[P.k])}">${pct(st.r[P.k])}</span></h1>
+  <div class="stats">${PERIODS.map(p=>`<div>${p.l}<b class="${cls(st.r[p.k])}">${pct(st.r[p.k])}</b><span class="${cls(st.rel[p.k])}">TOPIX比 ${pct(st.rel[p.k])}</span></div>`).join('')}</div>
+  <div class="bar">${chipsHTML(S.period,'period')}
+   <div class="chips">${[['auto','自動'],['d','日足'],['w','週足']].map(([k,l])=>`<button data-a="iv" data-v="${k}" class="${S.interval===k?'on':''}">${l}</button>`).join('')}</div>
+   <label class="tog"><input type="checkbox" data-a="ma" ${S.ma?'checked':''}>移動平均(${iv==='w'?'13週':'25日'})</label>
+   <label class="tog"><input type="checkbox" data-a="tov" ${S.tov?'checked':''}>TOPIXを重ねる</label></div>
+  <div class="big" id="dc"></div>
+  <div class="legend"><span><i style="background:var(--up)"></i>テーマ指数</span>${S.ma?`<span><i style="background:var(--acc);opacity:.6"></i>移動平均</span>`:''}${S.tov?`<span><i style="background:var(--mut)"></i>TOPIX</span>`:''}</div>
+
+  <h2>構成銘柄 <small class="mut">${st.n}/${t.stocks.length} 採用</small></h2>
+  <p class="note">「採用」を外すと、その銘柄を除いた指数に即座に計算し直します。比べたい銘柄に「比較」をつけて、3社ほどに絞り込みましょう。見出しをタップすると並べ替え。</p>
+  <div class="scroll"><table class="cons"><thead><tr><th>採用</th><th style="text-align:left">銘柄</th>${PERIODS.map(p=>`<th data-a="csort" data-v="${p.k}" class="${p.k===sk?'sel':''}">${p.l}</th>`).join('')}<th>比較</th></tr></thead><tbody>
+  ${rows.map(({s,r,has})=>{const u=S.uni.get(s.code);return`<tr class="${s.on===false?'off':''}"><td class="ck"><input type="checkbox" aria-label="採用" data-a="on" data-t="${esc(t.id)}" data-c="${esc(s.code)}" ${s.on!==false?'checked':''}></td>
+   <td class="nm">${esc(stockName(s.code))}<small>${esc(s.code)}${u?' · '+(u.mk==='P'?'プライム':'スタンダード'):''}${u?.sec?' · '+esc(u.sec):''}${has?'':' · 株価データ待ち'}</small></td>
+   ${PERIODS.map(p=>`<td class="rt ${cls(r[p.k])} ${p.k===sk?'sel':''}">${pct(r[p.k])}</td>`).join('')}
+   <td class="ck"><input type="checkbox" aria-label="比較に追加" data-a="cmp" data-c="${esc(s.code)}" ${S.cmp.includes(s.code)?'checked':''} ${has?'':'disabled'}></td></tr>`}).join('')}
+  </tbody></table></div>
+  <div class="bar" style="margin-top:14px"><a class="btn p" href="#compare" style="text-decoration:none">比較する（${S.cmp.length}社選択中）</a><a class="btn" href="#edit-${esc(t.id)}" style="text-decoration:none">銘柄を追加・編集</a></div>`;
+}
+function afterTheme(id){
+  const t=S.themes.themes.find(x=>x.id===id);if(!t)return;
+  const P=PK[S.period];const iv=S.interval==='auto'?autoIv(P.k):S.interval;
+  const bars=themeBars(t);const c=mkChart($('#dc'),false);if(!c||!bars.length)return;
+  const data=periodBars(bars,P,iv);candle(c,data);
+  if(S.ma&&data.length){
+    const i=baseIdx(bars,P);const f=100/(i<0?bars[0].open:bars[i].close);
+    const full=bars.map(b=>({time:b.time,open:b.open*f,high:b.high*f,low:b.low*f,close:b.close*f}));
+    const src=iv==='w'?toWeekly(full):full;
+    const m=sma(src,iv==='w'?13:25).filter(x=>x.time>=data[0].time);
+    const ms=c.addLineSeries({color:col('--acc'),lineWidth:2,priceLineVisible:false,lastValueVisible:false});ms.setData(m);
+    ms.applyOptions({color:col('--acc').replace('rgb(','rgba(').replace(')',', .55)')});
+  }
+  if(S.tov){const s=c.addLineSeries({color:col('--mut'),lineWidth:2,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
+    const ln=rebasedLine(benchBars(),P,iv);s.setData(ln.slice(1))}
+  c.timeScale().fitContent();
+}
+
+/* ============================== 画面：銘柄比較 ============================== */
+const VAL=[['mcap','時価総額',null,v=>(v/1e8).toLocaleString('ja-JP',{maximumFractionDigits:0})+'億円'],['price','株価',null,v=>v.toLocaleString('ja-JP')+'円'],
+ ['per','PER（実績）','low',v=>v.toFixed(1)+'倍'],['fper','PER（予想）','low',v=>v.toFixed(1)+'倍'],['pbr','PBR','low',v=>v.toFixed(2)+'倍'],
+ ['psr','PSR','low',v=>v.toFixed(2)+'倍'],['ev_ebitda','EV/EBITDA','low',v=>v.toFixed(1)+'倍'],['div','配当利回り','high',v=>v.toFixed(2)+'%']];
+const GRO=[['rev_y','売上高 前期比','high',v=>(v>0?'+':'')+v.toFixed(1)+'%'],['op_y','営業利益 前期比','high',v=>(v>0?'+':'')+v.toFixed(1)+'%'],['ni_y','純利益 前期比','high',v=>(v>0?'+':'')+v.toFixed(1)+'%'],
+ ['rev_cagr3','売上高 3年平均成長率','high',v=>(v>0?'+':'')+v.toFixed(1)+'%'],['rev_q','売上高 直近四半期（前年同期比）','high',v=>(v>0?'+':'')+v.toFixed(1)+'%'],['eps_q','EPS 直近四半期（前年同期比）','high',v=>(v>0?'+':'')+v.toFixed(1)+'%'],['fy','直近の通期決算',null,v=>{const[y,m]=String(v).split('-');return`${y}年${+m}月期`}]];
+function viewCompare(){
+  const P=PK[S.period];
+  const avail=S.themes.themes.map(t=>({t,ss:t.stocks.filter(s=>S.prices.has(s.code))})).filter(x=>x.ss.length);
+  const codes=S.cmp.filter(c=>S.prices.has(c));
+  const tabs=[['val','割安度'],['gro','成長性'],['both','両方']];
+  const metrics=S.cmpTab==='val'?VAL:S.cmpTab==='gro'?GRO:[...VAL,...GRO];
+  const momo=codes.map(c=>ret(stockBars(c),P));
+  const best=(vals,dir)=>{if(!dir)return null;const ok=vals.map((v,i)=>[v,i]).filter(([v])=>typeof v==='number'&&isFinite(v)&&(dir==='high'||v>0));if(ok.length<2)return null;return ok.sort((a,b)=>dir==='low'?a[0]-b[0]:b[0]-a[0])[0][1]};
+  const mb=best(momo,'high');
+  return`<h1>銘柄比較</h1><p class="lede">テーマの中から似た企業を選び、値動きと${S.cmpTab==='val'?'割安度':S.cmpTab==='gro'?'成長性':'割安度・成長性'}を並べます。◎は各行でいちばん有利な値（PERなどは低いほど、成長率は高いほど）。</p>
+  <div class="cchips">${codes.map((c,i)=>`<span><i style="background:${PALETTE[i%PALETTE.length]}"></i>${esc(stockName(c))}<button data-a="rmcmp" data-c="${esc(c)}" aria-label="${esc(stockName(c))}を外す">✕</button></span>`).join('')}
+   ${codes.length<5?`<select data-a="addcmp" aria-label="銘柄を追加"><option value="">＋ 銘柄を追加</option>${avail.map(x=>`<optgroup label="${esc(x.t.name)}">${x.ss.filter(s=>!codes.includes(s.code)).map(s=>`<option value="${esc(s.code)}">${esc(stockName(s.code))}（${esc(s.code)}）</option>`).join('')}</optgroup>`).join('')}</select>`:''}</div>
+  ${codes.length?`<div class="bar">${chipsHTML(S.period,'period')}</div><div class="legend" id="clg"></div><div class="big" id="cc" style="height:min(44vh,360px)"></div>
+  <div class="bar" style="margin-top:18px"><div class="chips">${tabs.map(([k,l])=>`<button data-a="ctab" data-v="${k}" class="${S.cmpTab===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="scroll"><table class="fund"><thead><tr><th>指標</th>${codes.map(c=>`<th><a class="lnk" href="https://kabutan.jp/stock/?code=${encodeURIComponent(c)}" target="_blank" rel="noopener">${esc(stockName(c))}</a></th>`).join('')}</tr></thead><tbody>
+   <tr><td>株価騰落率（${P.l}）</td>${momo.map((v,i)=>`<td class="${cls(v)} ${i===mb?'best':''}">${pct(v)}</td>`).join('')}</tr>
+   ${metrics.map(([k,l,dir,f])=>{const vals=codes.map(c=>S.fund[c]?.[k]??null);const bi=best(vals,dir);return`<tr><td>${l}</td>${vals.map((v,i)=>`<td class="${i===bi?'best':''}">${v==null||v===''?'<span class="mut">—</span>':esc(f(v))}</td>`).join('')}</tr>`}).join('')}
+  </tbody></table></div>
+  <p class="note">財務データはYahoo!ファイナンスから毎晩取得（${esc(S.fund[codes[0]]?.at||'—')}時点）。PERの赤字・欠損は「—」。銘柄名をタップすると株探で決算の詳細を開けます。</p>`
+  :`<div class="empty">テーマ詳細の構成銘柄で「比較」にチェックするか、上の「＋ 銘柄を追加」から選んでください。</div>`}`;
+}
+function afterCompare(){
+  const codes=S.cmp.filter(c=>S.prices.has(c));if(!codes.length)return;
+  const P=PK[S.period];const c=mkChart($('#cc'),false);if(!c)return;
+  const lg=[];
+  codes.forEach((code,i)=>{const color=PALETTE[i%PALETTE.length];const s=c.addLineSeries({color,lineWidth:2,priceLineVisible:false,lastValueVisible:false});s.setData(rebasedLine(stockBars(code),P,'d'));
+    const r=ret(stockBars(code),P);lg.push(`<span><i style="background:${color}"></i>${esc(stockName(code))} <b class="${cls(r)}">${pct(r)}</b></span>`)});
+  const bs=c.addLineSeries({color:col('--mut'),lineWidth:2,lineStyle:2,priceLineVisible:false,lastValueVisible:false});bs.setData(rebasedLine(benchBars(),P,'d'));
+  lg.push(`<span><i style="background:${col('--mut')}"></i>TOPIX <b>${pct(ret(benchBars(),P))}</b></span>`);
+  $('#clg').innerHTML=lg.join('');c.timeScale().fitContent();
+}
+
+/* ============================== 画面：テーマ編集 ============================== */
+function viewEdit(){
+  const T=S.themes.themes;
+  return`<h1>テーマ編集</h1><p class="lede">テーマの追加・並べ替え・削除。銘柄はテーマを開いて追加します。${GH()?'保存するとGitHub経由でiPhoneとWindowsの両方に反映されます。':'<b>GitHub未設定のため、この端末だけに保存されます</b>（設定タブで同期できます）。'}</p>
+  <form class="bar" data-f="newtheme"><input type="text" id="nt" placeholder="新しいテーマ名（例：インバウンド）" style="flex:1;min-width:200px" maxlength="30"><button class="btn p">テーマを作る</button></form>
+  ${T.map((t,i)=>`<div class="row"><div class="g"><a class="lnk" href="#edit-${esc(t.id)}"><b>${esc(t.name)}</b></a><small>${t.stocks.length}銘柄：${esc(t.stocks.slice(0,4).map(s=>stockName(s.code)).join('、'))}${t.stocks.length>4?' ほか':''}</small></div>
+   <button class="ib" data-a="mv" data-i="${i}" data-d="-1" aria-label="上へ" ${i?'':'disabled'}>↑</button><button class="ib" data-a="mv" data-i="${i}" data-d="1" aria-label="下へ" ${i<T.length-1?'':'disabled'}>↓</button>
+   <a class="btn" href="#edit-${esc(t.id)}" style="text-decoration:none">編集</a></div>`).join('')}
+  ${T.length?'':'<div class="empty">まだテーマがありません。上の欄から作ってください。</div>'}`;
+}
+function searchUni(){
+  const q=norm(S.q.trim());
+  if(!q&&!S.qSec)return[];
+  const out=[];
+  for(const u of S.uni.values()){
+    if(!S.qMk[u.mk])continue;if(S.qSec&&u.sec!==S.qSec)continue;
+    if(q&&!(u.code.toLowerCase().startsWith(q)||norm(u.name).includes(q)))continue;
+    out.push(u);if(out.length>=80)break;
+  }
+  return out;
+}
+function resultsHTML(t){
+  const have=new Set(t.stocks.map(s=>s.code));const res=searchUni();
+  if(!S.uni.size)return`<p class="note">銘柄一覧がまだありません（データ更新を一度実行すると使えます）。</p>`;
+  if(!res.length)return`<p class="note">${S.q||S.qSec?'見つかりませんでした。':'コードか銘柄名を入れるか、業種を選んでください（カタカナの社名はひらがなでも探せます）。'}</p>`;
+  return res.map(u=>`<div class="row"><div class="g"><span class="mk ${u.mk}">${u.mk==='P'?'プライム':'スタンダード'}</span>${esc(u.name)}<small>${esc(u.code)} · ${esc(u.sec)}</small></div>
+   ${have.has(u.code)?'<span class="mut" style="font-size:13px">追加済み</span>':`<button class="btn" data-a="add" data-t="${esc(t.id)}" data-c="${esc(u.code)}">追加</button>`}</div>`).join('')+(res.length>=80?'<p class="note">80件まで表示。条件を絞ってください。</p>':'');
+}
+function viewEditTheme(id){
+  const t=S.themes.themes.find(x=>x.id===id);if(!t)return`<p>テーマが見つかりません。<a href="#edit">戻る</a></p>`;
+  const secs=[...new Set([...S.uni.values()].map(u=>u.sec).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
+  return`<a class="back" href="#edit">← テーマ一覧</a>
+  <div class="bar"><input type="text" id="tname" value="${esc(t.name)}" data-a="rename" data-t="${esc(t.id)}" aria-label="テーマ名" style="font:800 26px var(--num);flex:1;min-width:200px" maxlength="30">
+  <a class="btn" href="#theme-${esc(t.id)}" style="text-decoration:none">チャートを見る</a></div>
+  <div class="two"><section><h2>構成銘柄（${t.stocks.length}）</h2>
+  ${t.stocks.map(s=>{const u=S.uni.get(s.code);return`<div class="row"><div class="g">${u?`<span class="mk ${u.mk}">${u.mk==='P'?'プライム':'スタンダード'}</span>`:''}${esc(stockName(s.code))}<small>${esc(s.code)}${u?' · '+esc(u.sec):' · 一覧にない銘柄'}${S.prices.has(s.code)?'':' · 株価データ待ち'}${s.on===false?' · 指数から除外中':''}</small></div>
+   <button class="ib" data-a="del" data-t="${esc(t.id)}" data-c="${esc(s.code)}" aria-label="${esc(stockName(s.code))}を削除">✕</button></div>`}).join('')||'<p class="note">右の検索から銘柄を追加してください。</p>'}
+  <p style="margin-top:22px"><button class="btn d" data-a="deltheme" data-t="${esc(t.id)}">このテーマを削除</button></p></section>
+  <section><h2>銘柄を探す</h2>
+  <div class="bar"><input type="search" id="q" value="${esc(S.q)}" placeholder="コード・銘柄名" style="flex:1;min-width:160px" autocomplete="off"></div>
+  <div class="bar"><label class="tog"><input type="checkbox" data-a="mk" data-v="P" ${S.qMk.P?'checked':''}>プライム</label><label class="tog"><input type="checkbox" data-a="mk" data-v="S" ${S.qMk.S?'checked':''}>スタンダード</label>
+  <select id="sec" aria-label="33業種"><option value="">業種で絞る（すべて）</option>${secs.map(s=>`<option ${s===S.qSec?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+  <div id="res">${resultsHTML(t)}</div></section></div>`;
+}
+
+/* ============================== 画面：設定 ============================== */
+function viewSettings(){
+  const g=ghDefaults();const n=S.themes.themes.reduce((a,t)=>a+t.stocks.length,0);
+  return`<h1>設定</h1>
+  <div class="two"><section><h2>GitHubで同期</h2>
+  <form class="form" data-f="gh">
+   <label>ユーザー名（owner）<input type="text" id="gho" value="${esc(g.owner)}" autocomplete="off" autocapitalize="off"></label>
+   <label>リポジトリ名<input type="text" id="ghr" value="${esc(g.repo)}" autocomplete="off" autocapitalize="off"></label>
+   <label>ブランチ<input type="text" id="ghb" value="${esc(g.branch)}" autocomplete="off" autocapitalize="off"></label>
+   <label>アクセストークン（Fine-grained token）<input type="password" id="ght" value="${esc(g.token)}" autocomplete="off" placeholder="github_pat_..."></label>
+   <div class="bar"><button class="btn p">保存して接続テスト</button>${GH()?'<button type="button" class="btn" data-a="dispatch">今すぐデータ更新</button><button type="button" class="btn" data-a="ghoff">同期を解除</button>':''}</div>
+  </form>
+  <p class="note">トークンはこの端末のブラウザ内にだけ保存されます。iPhoneとWindowsそれぞれで一度入力してください。作り方はREADMEの「同期の設定」を参照（権限は対象リポジトリの Contents と Actions の Read and write のみ）。</p></section>
+  <section><h2>表示</h2>
+  <div class="chips" role="group" aria-label="上昇の色"><button data-a="updown" data-v="jp" class="${LS.get('updown','jp')==='jp'?'on':''}">上昇＝赤（日本式）</button><button data-a="updown" data-v="us" class="${LS.get('updown','jp')==='us'?'on':''}">上昇＝緑</button></div>
+  <h2>データ</h2>
+  <p class="note">株価の更新：${esc(S.meta?.updated||'未取得')}（平日18時ごろ自動）<br>銘柄一覧：プライム・スタンダード ${S.uni.size.toLocaleString()}銘柄<br>テーマ：${S.themes.themes.length}件・登録銘柄 延べ${n}件</p>
+  <p class="note">チャート表示：<a class="lnk" href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts。株価・財務：Yahoo!ファイナンス（yfinance経由）、銘柄一覧：日本取引所グループ。</p>
+  <h2>バックアップ</h2>
+  <textarea id="bk" aria-label="テーマのJSON">${esc(JSON.stringify(S.themes,null,1))}</textarea>
+  <div class="bar" style="margin-top:8px"><button class="btn" data-a="copybk">コピー</button><button class="btn" data-a="importbk">貼り付けた内容を読み込む</button></div></section></div>`;
+}
+
+/* ============================== ルーティング ============================== */
+function route(){const h=location.hash.slice(1)||'home';return h}
+function render(){
+  if(!S.ready)return;
+  clearCharts();
+  const h=route();let html,after;
+  if(h.startsWith('theme-')){const id=h.slice(6);html=viewTheme(id);after=()=>afterTheme(id)}
+  else if(h.startsWith('edit-')){html=viewEditTheme(h.slice(5))}
+  else if(h==='compare'){html=viewCompare();after=afterCompare}
+  else if(h==='edit')html=viewEdit();
+  else if(h==='settings')html=viewSettings();
+  else{html=viewHome();after=afterHome}
+  $('#view').innerHTML=html;
+  document.querySelectorAll('nav a').forEach(a=>{const n=a.dataset.nav;a.classList.toggle('on',h===n||(n==='home'&&(h==='home'||h.startsWith('theme-')))||(n==='edit'&&h.startsWith('edit')))});
+  if(after)requestAnimationFrame(after);
+  syncSave();
+}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* ============================== 操作 ============================== */
+const findT=id=>S.themes.themes.find(t=>t.id===id);
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-a]');if(!el||el.tagName==='SELECT'||(el.tagName==='INPUT'&&el.type!=='checkbox'))return;
+  const a=el.dataset.a,v=el.dataset.v;
+  if(el.tagName==='INPUT')return; // チェックボックスはchangeで処理
+  if(a==='period'){S.period=v;LS.set('period',v);render()}
+  else if(a==='iv'){S.interval=v;render()}
+  else if(a==='csort'){S.consSort=v;render()}
+  else if(a==='ctab'){S.cmpTab=v;LS.set('cmpTab',v);render()}
+  else if(a==='rmcmp'){S.cmp=S.cmp.filter(c=>c!==el.dataset.c);LS.set('cmp',S.cmp);render()}
+  else if(a==='mv'){const i=+el.dataset.i,d=+el.dataset.d,T=S.themes.themes;[T[i],T[i+d]]=[T[i+d],T[i]];markDirty();render()}
+  else if(a==='add'){const t=findT(el.dataset.t);const u=S.uni.get(el.dataset.c);if(t&&u&&!t.stocks.some(s=>s.code===u.code)){t.stocks.push({code:u.code,name:u.name,on:true});markDirty();render();loadPrices([u.code]).then(()=>{barCache.clear()})}}
+  else if(a==='del'){const t=findT(el.dataset.t);t.stocks=t.stocks.filter(s=>s.code!==el.dataset.c);markDirty();render()}
+  else if(a==='deltheme'){
+    if(el.dataset.sure){S.themes.themes=S.themes.themes.filter(t=>t.id!==el.dataset.t);markDirty();location.hash='edit'}
+    else{el.dataset.sure=1;el.textContent='もう一度押すと削除します'}}
+  else if(a==='save'){el.disabled=true;await saveThemes();el.disabled=false;render()}
+  else if(a==='revert'){S.themes=JSON.parse(S.saved);markDirty();render()}
+  else if(a==='updown'){LS.set('updown',v);applyUpdown();render()}
+  else if(a==='ghoff'){const g=LS.get('gh',{});delete g.token;LS.set('gh',g);toast('同期を解除しました（この端末のトークンを削除）');render()}
+  else if(a==='dispatch'){try{const g=GH();await ghFetch(`/actions/workflows/update.yml/dispatches`,{method:'POST',body:JSON.stringify({ref:g.branch||'main'})});toast('データ更新を開始しました。5〜10分後に再読み込みしてください',5000)}catch(err){toast('開始できませんでした: '+err.message,6000)}}
+  else if(a==='copybk'){try{await navigator.clipboard.writeText($('#bk').value);toast('コピーしました')}catch(err){$('#bk').select();toast('選択しました。長押しでコピーしてください')}}
+  else if(a==='importbk'){try{const j=JSON.parse($('#bk').value);if(!Array.isArray(j.themes))throw 0;S.themes=j;markDirty();toast('読み込みました。「保存する」で確定します');render()}catch(err){toast('JSONの形式が正しくありません')}}
+});
+document.addEventListener('change',e=>{
+  const el=e.target,a=el.dataset.a;
+  if(el.id==='sec'){S.qSec=el.value;const t=findT(route().slice(5));if(t)$('#res').innerHTML=resultsHTML(t);return}
+  if(!a)return;
+  if(a==='rel'){S.rel=el.checked;LS.set('rel',S.rel);render()}
+  else if(a==='sort'){S.sort=el.checked?'ret':'order';LS.set('sort',S.sort);render()}
+  else if(a==='ma'){S.ma=el.checked;LS.set('ma',S.ma);render()}
+  else if(a==='tov'){S.tov=el.checked;LS.set('tov',S.tov);render()}
+  else if(a==='on'){const t=findT(el.dataset.t);const s=t?.stocks.find(x=>x.code===el.dataset.c);if(s){s.on=el.checked;markDirty();render()}}
+  else if(a==='cmp'){const c=el.dataset.c;if(el.checked){if(S.cmp.length>=5){el.checked=false;toast('比較は5社までです');return}S.cmp.push(c)}else S.cmp=S.cmp.filter(x=>x!==c);LS.set('cmp',S.cmp);render()}
+  else if(a==='addcmp'&&el.value){S.cmp.push(el.value);LS.set('cmp',S.cmp);render()}
+  else if(a==='mk'){S.qMk[el.dataset.v]=el.checked;const t=findT(route().slice(5));if(t)$('#res').innerHTML=resultsHTML(t)}
+  else if(a==='rename'){const t=findT(el.dataset.t);const n=el.value.trim();if(t&&n){t.name=n;markDirty()}}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){S.q=e.target.value;clearTimeout(S.qh);S.qh=setTimeout(()=>{const t=findT(route().slice(5));if(t)$('#res').innerHTML=resultsHTML(t)},150)}
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target.dataset.f;
+  if(f==='newtheme'){const n=$('#nt').value.trim();if(!n)return;const id='t'+Date.now().toString(36);S.themes.themes.push({id,name:n,stocks:[]});markDirty();location.hash='edit-'+id}
+  if(f==='gh'){
+    const g={owner:$('#gho').value.trim(),repo:$('#ghr').value.trim(),branch:$('#ghb').value.trim()||'main',token:$('#ght').value.trim()};LS.set('gh',g);
+    if(!GH()){toast('4項目すべて入力してください');return}
+    try{const r=await ghFetch('',{cache:'no-store'});const j=await r.json();if(!j.permissions?.push)throw new Error('書き込み権限がありません');
+      toast('接続できました。GitHub上のテーマを読み込みます');
+      if(!S.dirty){S.themes=await loadThemes();S.saved=JSON.stringify(S.themes);barCache.clear();await loadPrices(S.themes.themes.flatMap(t=>t.stocks.map(s=>s.code)))}
+      render();
+    }catch(err){toast('接続できません: '+err.message,6000)}
+  }
+});
+function applyUpdown(){document.documentElement.dataset.updown=LS.get('updown','jp')}
+applyUpdown();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>render());
+new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+addEventListener('beforeunload',e=>{if(S.dirty){e.preventDefault();e.returnValue=''}});
+boot().catch(err=>{$('#view').innerHTML=`<div class="empty">読み込みに失敗しました：${esc(err.message)}</div>`});
+}
+</script>
+</body>
+</html>
