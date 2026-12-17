@@ -1,6 +1,6 @@
 """テーマ株アプリのデータ更新スクリプト
 
-GitHub Actions から毎営業日の夕方と、テーマ（config/themes.json）を保存したときに実行される。
+GitHub Actions から毎営業日の夕方と、テーマ（themes.json）を保存したときに実行される。
 
 作るファイル
   data/universe.json      東証プライム・スタンダードの全銘柄（コード・名前・市場・33業種）
@@ -9,8 +9,8 @@ GitHub Actions から毎営業日の夕方と、テーマ（config/themes.json�
   data/meta.json          更新日時
 
 使い方
-  python scripts/update_data.py            全部更新（毎晩）
-  python scripts/update_data.py --missing  まだ株価ファイルがない銘柄だけ取得（テーマ保存時）
+  python update_data.py            全部更新（毎晩）
+  python update_data.py --missing  まだ株価ファイルがない銘柄だけ取得（テーマ保存時）
 """
 from __future__ import annotations
 
@@ -27,10 +27,10 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 PRICES = DATA / "prices"
-THEMES = ROOT / "config" / "themes.json"
+THEMES = ROOT / "themes.json"
 JST = timezone(timedelta(hours=9))
 
 BENCHMARKS = {"1306": "TOPIX連動ETF(1306)"}

@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="テーマ株">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap">
@@ -275,12 +275,12 @@ async function loadThemes(){
   if(GH()){
     try{
       const g=GH();
-      const r=await ghFetch(`/contents/config/themes.json?ref=${encodeURIComponent(g.branch||'main')}`,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+      const r=await ghFetch(`/contents/themes.json?ref=${encodeURIComponent(g.branch||'main')}`,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'});
       const j=JSON.parse(await r.text());LS.set('themes',j);return j;
     }catch(e){toast('GitHubからテーマを読めませんでした。端末内のコピーを使います')}
   }
   const local=LS.get('themes',null);if(local)return local;
-  try{const r=await fetch('config/themes.json',{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}
+  try{const r=await fetch('themes.json',{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}
   return{version:1,themes:[]};
 }
 const b64=s=>{const b=new TextEncoder().encode(s);let x='';b.forEach(c=>x+=String.fromCharCode(c));return btoa(x)};
@@ -290,7 +290,7 @@ async function saveThemes(){
   LS.set('themes',S.themes);
   const g=GH();
   if(g){
-    const path=`/contents/config/themes.json`;
+    const path=`/contents/themes.json`;
     const put=async()=>{
       let sha;try{const r=await ghFetch(`${path}?ref=${encodeURIComponent(g.branch||'main')}`,{cache:'no-store'});sha=(await r.json()).sha}catch(e){}
       await ghFetch(path,{method:'PUT',body:JSON.stringify({message:'テーマを更新（アプリから）',content:b64(text),branch:g.branch||'main',...(sha?{sha}:{})})});
