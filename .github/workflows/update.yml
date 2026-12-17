@@ -1,0 +1,61 @@
+name: データ更新と公開
+
+on:
+  schedule:
+    # 平日 18:07 JST（UTC 9:07）に全データ更新
+    - cron: "7 9 * * 1-5"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: ライブラリのインストール
+        run: pip install -r requirements.txt
+
+      - name: データ取得（毎晩・手動実行は全更新、テーマ保存時は新しい銘柄だけ）
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python scripts/update_data.py --missing
+          else
+            python scripts/update_data.py
+          fi
+
+      - name: データをリポジトリに保存
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "変更なし"
+          else
+            git commit -m "データ更新 $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
+            git pull --rebase origin main
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
