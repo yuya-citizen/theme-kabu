@@ -35,9 +35,9 @@ jobs:
       - name: データ取得（毎晩・手動実行は全更新、テーマ保存時は新しい銘柄だけ）
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            python scripts/update_data.py --missing
+            python update_data.py --missing
           else
-            python scripts/update_data.py
+            python update_data.py
           fi
 
       - name: データをリポジトリに保存
